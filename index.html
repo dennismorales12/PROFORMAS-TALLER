@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ProformasTaller</title>
+<!-- Librerías externas -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.6.0/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<!-- Estilos -->
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<!-- ═══════════════════════════════ LOGIN ════════════════════════════ -->
+<!-- ═══════════════════════════════ LOGIN ════════════════════════════ -->
+<div id="login-screen" class="auth-screen">
+  <div class="login-card">
+    <div class="login-logo">⚙ ProformasTaller</div>
+    <div class="login-title">Bienvenido</div>
+    <div class="login-sub">Ingresa tus credenciales para continuar</div>
+
+    <div id="login-error" class="msg-box msg-error"></div>
+
+    <div class="field">
+      <label>Correo</label>
+      <input type="email" id="login-email" placeholder="usuario@correo.com">
+    </div>
+
+    <div class="field">
+      <label>Contraseña</label>
+      <input type="password" id="login-pass" placeholder="••••••••">
+    </div>
+
+    <div class="field">
+      <label>Taller</label>
+      <input type="text" id="login-workshop" placeholder="ej: taller_a">
+    </div>
+
+    <button class="btn-primary" onclick="doLogin()">Ingresar →</button>
+
+    <div class="switch-link">
+      ¿No tienes cuenta?
+      <a onclick="showScreen('register')">Crear credenciales</a>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ REGISTRO ═════════════════════════ -->
+<!-- ═══════════════════════════════ REGISTRO ═════════════════════════ -->
+<div id="register-screen" class="auth-screen">
+  <div class="login-card">
+    <div class="login-logo">⚙ ProformasTaller</div>
+    <div class="login-title">Crear cuenta</div>
+    <div class="login-sub">El admin asignará tu rol para que puedas ingresar</div>
+
+    <div id="reg-error" class="msg-box msg-error"></div>
+    <div id="reg-ok" class="msg-box msg-ok"></div>
+
+    <div class="field">
+      <label>Nombre completo</label>
+      <input type="text" id="reg-name" placeholder="Nombre Apellido">
+    </div>
+
+    <div class="field">
+      <label>Correo</label>
+      <input type="email" id="reg-email" placeholder="usuario@correo.com">
+    </div>
+
+    <div class="field">
+      <label>Contraseña</label>
+      <input type="password" id="reg-pass" placeholder="Mínimo 6 caracteres">
+    </div>
+
+    <div class="field">
+      <label>Confirmar contraseña</label>
+      <input type="password" id="reg-pass2" placeholder="Repite la contraseña">
+    </div>
+
+    <div class="field">
+      <label>Taller</label>
+      <input type="text" id="reg-workshop" placeholder="ej: taller_a">
+    </div>
+
+    <button class="btn-primary" onclick="doRegister()">Crear cuenta →</button>
+
+    <div class="switch-link">
+      ¿Ya tienes cuenta?
+      <a onclick="showScreen('login')">Iniciar sesión</a>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ APP ══════════════════════════════ -->
+<div id="app">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-brand">⚙ <span>Proformas</span>Taller</div>
+    <div class="topbar-tabs">
+      <button class="tab-btn active" id="tab-nueva"  onclick="switchTab('nueva')">📄 Nueva Proforma</button>
+      <button class="tab-btn hidden" id="tab-dash"   onclick="switchTab('dash')">📊 Dashboard</button>
+      <button class="tab-btn"        id="tab-log"    onclick="switchTab('log')">👥 Clientes</button>
+      <button class="tab-btn"        id="tab-pros"   onclick="switchTab('pros')">🔍 Proformas</button>
+      <button class="tab-btn hidden" id="tab-config" onclick="switchTab('config')">⚙ Configuración</button>
+      <button class="tab-btn hidden" id="tab-users"  onclick="switchTab('users')">👥 Usuarios</button>
+      <button class="tab-btn" id="tab-hist"
+        onclick="openPdfHistModal()"
+        style="margin-left:8px;border-color:rgba(240,192,64,.3);color:var(--accent);">📁 PDFs</button>
+    </div>
+    <div class="topbar-right">
+      <span class="role-badge" id="role-badge-display"></span>
+      <span class="user-badge" id="user-display"></span>
+      <button class="btn-logout" onclick="doLogout()">Salir</button>
+    </div>
+  </div>
+
+  <!-- ══════════════ TAB: NUEVA PROFORMA ══════════════ -->
+  <div id="panel-nueva" class="tab-panel active">
+    <div class="main-layout">
+
+      <!-- Sidebar catálogo -->
+      <div class="sidebar">
+        <div style="margin-bottom:14px;">
+          <button class="btn-primary" style="font-size:13px;padding:12px;margin-bottom:8px;" onclick="showTipoSelector()">
+            🔄 Nueva Proforma (elegir tipo)
+          </button>
+          <div id="tipo-badge" style="display:inline-block;padding:4px 12px;border-radius:20px;font-size:11px;font-family:'DM Mono',monospace;background:rgba(107,116,144,.15);color:var(--muted);">
+            Sin tipo seleccionado
+          </div>
+        </div>
+        <div class="sidebar-title">Catálogo de piezas</div>
+        <input class="search-box" id="search-parts" placeholder="Buscar pieza o SKU…" oninput="renderParts()">
+        <div class="cat-wrap" id="cat-filters"></div>
+        <div id="parts-list"></div>
+        <button class="btn-primary"
+          style="margin-top:12px;font-size:12px;padding:9px;"
+          onclick="openAddPart()">+ Agregar nueva pieza</button>
+      </div>
+
+      <!-- Contenido principal -->
+      <div class="content">
+        <div class="content-title">Nueva Proforma</div>
+        <div class="content-sub">Selecciona piezas, ajusta M.O. y genera el PDF</div>
+
+        <!-- Meta fields -->
+        <div class="proforma-meta">
+          <div class="meta-field">
+            <label class="meta-label">Cliente</label>
+            <input class="meta-input" type="text" id="meta-cliente"
+              placeholder="Nombre del cliente" oninput="onClienteInput()" autocomplete="off">
+            <div id="client-sug" style="position:relative;z-index:40;"></div>
+          </div>
+          <div class="meta-field">
+            <label class="meta-label">N° Proforma <span style="color:var(--success);font-size:9px;">● auto</span></label>
+            <input class="meta-input" type="text" id="meta-num" readonly placeholder="—">
+          </div>
+          <div class="meta-field">
+            <label class="meta-label">Vehículo / Marca</label>
+            <div class="vehicle-wrap" id="veh-wrap">
+              <button class="vehicle-select-btn" id="veh-btn" onclick="toggleVehDrop()">
+                <span id="veh-text">Seleccionar…</span><span>▾</span>
+              </button>
+              <div class="veh-drop" id="veh-drop">
+                <input class="veh-search" id="veh-search"
+                  placeholder="Buscar marca…" oninput="renderVehList()" autocomplete="off">
+                <div class="veh-list" id="veh-list"></div>
+              </div>
+            </div>
+          </div>
+          <div class="meta-field">
+            <label class="meta-label">Fecha</label>
+            <input class="meta-input" type="date" id="meta-fecha">
+          </div>
+          <div class="meta-field">
+            <label class="meta-label">N° Chasis</label>
+            <div style="position:relative;">
+              <input class="meta-input" type="text" id="meta-chasis"
+                placeholder="Buscar chasis o escribir…" oninput="onChasisInput()" autocomplete="off">
+              <div id="chasis-sug" style="position:absolute;left:0;right:0;z-index:40;"></div>
+            </div>
+          </div>
+          <div class="meta-field" style="grid-column:1/-1">
+            <label class="meta-label">Notas adicionales</label>
+            <textarea class="meta-input" id="meta-notas" rows="2"
+              placeholder="Observaciones, garantías, condiciones de pago…"></textarea>
+          </div>
+        </div>
+
+        <!-- Tabla de cotización -->
+        <div class="quote-table-wrap">
+          <table>
+            <thead><tr>
+              <th>Pieza / Servicio</th><th>SKU</th><th>Cat.</th>
+              <th>Stock</th><th>Cant.</th><th>P.Unit</th><th>Subtotal</th><th></th>
+            </tr></thead>
+            <tbody id="quote-tbody">
+              <tr><td colspan="8" class="empty-table">🔧 Agrega piezas desde el catálogo</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Descuentos por categoría -->
+        <div class="disc-section">
+          <div class="disc-section-title">Descuentos por categoría</div>
+          <div class="disc-grid">
+            <div class="disc-box">
+              <div class="disc-box-label"><span class="dot dot-parts"></span>Repuestos / Ítems</div>
+              <div class="disc-row">
+                <input class="disc-input" type="number" id="disc-parts"
+                  value="0" min="0" max="100" oninput="renderTotals()">
+                <span style="color:var(--muted);font-size:12px;">%</span>
+              </div>
+            </div>
+            <div class="disc-box">
+              <div class="disc-box-label"><span class="dot dot-labor"></span>Mano de Obra</div>
+              <div class="disc-row">
+                <input class="disc-input" type="number" id="disc-labor"
+                  value="0" min="0" max="100" oninput="renderTotals()">
+                <span style="color:var(--muted);font-size:12px;">%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Totales -->
+        <div class="totals-box">
+          <div class="total-line"><span>Subtotal repuestos</span><span class="val" id="tot-parts">Q 0.00</span></div>
+          <div class="total-line disc-line"><span id="lbl-dp">Desc. repuestos (0%)</span><span class="val" id="tot-dp">- Q 0.00</span></div>
+          <div class="total-line labor-line" id="row-labor"><span id="lbl-labor">Mano de obra</span><span class="val" id="tot-labor">Q 0.00</span></div>
+          <div class="total-line disc-line"  id="row-dlabor"><span id="lbl-dl">Desc. M.O. (0%)</span><span class="val" id="tot-dl">- Q 0.00</span></div>
+          <div class="total-line grand"><span>TOTAL</span><span class="val" id="tot-grand">Q 0.00</span></div>
+        </div>
+
+        <!-- Acciones -->
+        <div class="actions-row">
+          <button class="btn-gen" onclick="generatePDF()">📄 Generar PDF</button>
+          <button class="btn-clr" onclick="clearQuote()">🗑 Limpiar</button>
+        </div>
+
+      </div><!-- /content -->
+    </div><!-- /main-layout -->
+  </div><!-- /panel-nueva -->
+
+  <!-- ══════════════ TAB: DASHBOARD ══════════════ -->
+  <div id="panel-dash" class="tab-panel">
+    <div class="panel-content">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">📊 Dashboard</div>
+          <div class="panel-sub">Repuestos más cotizados · Clientes leales · Marcas · Ventas</div>
+        </div>
+        <button class="btn-gen" style="padding:9px 18px;font-size:12px;" onclick="renderDashboard()">🔄 Actualizar</button>
+      </div>
+      <div id="dash-body"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════ TAB: LOG CLIENTES ══════════════ -->
+  <div id="panel-log" class="tab-panel">
+    <div class="panel-content">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">📊 Clientes &amp; Proformas</div>
+          <div class="panel-sub">Ficha de cliente · historial · estados · facturación</div>
+        </div>
+        <input class="pane-search" id="log-search" placeholder="Buscar cliente…" oninput="renderLog()">
+      </div>
+      <div id="clients-grid" class="clients-grid"></div>
+      <div id="client-profile-wrap"></div>
+      <div id="log-detail-wrap"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════ TAB: PROFORMAS ══════════════ -->
+  <div id="panel-pros" class="tab-panel">
+    <div class="panel-content">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">🔍 Búsqueda de Proformas</div>
+          <div class="panel-sub">Encuentra, visualiza y edita cualquier proforma</div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <select id="pro-status-filter" class="role-sel" style="padding:8px 12px;font-size:12px;" onchange="renderProformasPanel()">
+            <option value="">Todos los estados</option>
+            <option value="pendiente">Pendiente</option>
+            <option value="aprobada">Aprobada</option>
+            <option value="completada">Completada</option>
+            <option value="facturada">Facturada</option>
+          </select>
+          <input class="pane-search" id="pro-search-input" placeholder="Buscar por N°, cliente, vehículo…" oninput="renderProformasPanel()" style="width:280px;">
+        </div>
+      </div>
+      <div class="log-detail">
+        <div id="pro-results-wrap">
+          <div style="color:var(--muted);text-align:center;padding:40px;font-size:13px;">Escribe para buscar o deja vacío para ver todas.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ TAB: CONFIGURACIÓN ══════════════ -->
+  <div id="panel-config" class="tab-panel">
+    <div class="panel-content">
+      <div class="panel-title">⚙ Configuración</div>
+      <div class="panel-sub">Acceso: Jefe de Taller y Admin</div>
+
+      <!-- Mantenedor de Ítems -->
+      <div class="cfg-section">
+        <div class="cfg-title">🔩 Mantenedor de Ítems / Repuestos</div>
+        <p style="font-size:11px;color:var(--muted);margin-bottom:14px;">Administra el catálogo completo de ítems disponibles para cotizar. Aquí se crean, editan y eliminan permanentemente del sistema.</p>
+        <div style="display:flex;gap:10px;margin-bottom:14px;align-items:center;flex-wrap:wrap;">
+          <select id="item-maint-tipo" class="cat-select" style="width:160px;" onchange="renderItemMaintainer()">
+            <option value="vh">🚗 Vehículos</option>
+            <option value="moto">🏍 Motocicletas</option>
+          </select>
+          <input class="pane-search" id="item-maint-search" placeholder="Buscar ítem…" oninput="renderItemMaintainer()" style="flex:1;">
+          <button class="btn-gen" style="padding:9px 16px;font-size:12px;" onclick="openAddPart()">+ Nuevo ítem</button>
+        </div>
+        <div class="log-detail" style="margin-bottom:0;">
+          <table class="item-maint-table">
+            <thead><tr><th>Nombre</th><th>SKU</th><th>Categoría</th><th>Tipo</th><th>Precio</th><th>Acciones</th></tr></thead>
+            <tbody id="item-maint-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Empresa -->
+      <div class="cfg-section">
+        <div class="cfg-title">🏢 Datos de la Empresa (para facturas)</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="cp-field"><label>Nombre de la empresa</label>
+            <input class="meta-input" type="text" id="cfg-empresa-name" placeholder="Taller XYZ S.A." oninput="saveCfgEmpresa()"></div>
+          <div class="cp-field"><label>NIT de la empresa</label>
+            <input class="meta-input" type="text" id="cfg-empresa-nit"  placeholder="1234567-8"       oninput="saveCfgEmpresa()"></div>
+          <div class="cp-field"><label>Dirección</label>
+            <input class="meta-input" type="text" id="cfg-empresa-dir"  placeholder="Zona 10, Guatemala" oninput="saveCfgEmpresa()"></div>
+          <div class="cp-field"><label>Teléfono</label>
+            <input class="meta-input" type="text" id="cfg-empresa-tel"  placeholder="(502) 2222-3333" oninput="saveCfgEmpresa()"></div>
+        </div>
+      </div>
+
+      <!-- EmailJS -->
+      <div class="cfg-section">
+        <div class="cfg-title">✉ Integración de Correo (EmailJS)</div>
+        <p style="font-size:11px;color:var(--muted);margin-bottom:14px;">
+          Crea cuenta gratuita en <b style="color:var(--accent);">emailjs.com</b>, crea un servicio y plantilla, y pega las claves aquí.
+        </p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="cp-field"><label>Service ID</label>
+            <input class="meta-input" type="text" id="cfg-ejs-service"  placeholder="service_xxxxxxx"      oninput="saveCfgEmail()"></div>
+          <div class="cp-field"><label>Template ID</label>
+            <input class="meta-input" type="text" id="cfg-ejs-template" placeholder="template_xxxxxxx"     oninput="saveCfgEmail()"></div>
+          <div class="cp-field" style="grid-column:1/-1"><label>Public Key</label>
+            <input class="meta-input" type="text" id="cfg-ejs-pubkey"   placeholder="xxxxxxxxxxxxxxxxxxxxxx" oninput="saveCfgEmail()"></div>
+        </div>
+      </div>
+
+      <!-- M.O. por marca -->
+      <div class="cfg-section">
+        <div class="cfg-title">🔧 Mano de Obra por Marca — Precio/hora · Horas ajustables en cada cotización</div>
+        <p style="font-size:11px;color:var(--muted);margin-bottom:14px;">
+          Define el <b>precio por hora</b> y las <b>horas base</b> por marca. En la cotización se ajustan las horas para ese trabajo.
+        </p>
+        <table class="blt">
+          <thead><tr><th>Marca / Tipo</th><th>Horas base</th><th>Precio / hora (Q)</th><th>M.O. total base</th></tr></thead>
+          <tbody id="blt-tbody"></tbody>
+        </table>
+      </div>
+
+      <!-- Precio base M.O. global -->
+      <div class="cfg-section">
+        <div class="cfg-title">💰 Precio base global (sin marca específica)</div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <span style="font-size:12px;color:var(--muted);">Horas base:</span>
+          <input class="blt-input" type="number" id="cfg-base-hrs"   min="0" step="0.5"  placeholder="1"    oninput="saveCfg()">
+          <span style="font-size:12px;color:var(--muted);">Q/hora:</span>
+          <input class="blt-input" type="number" id="cfg-base-price" min="0" step="0.01" placeholder="0.00" oninput="saveCfg()">
+          <label style="display:flex;align-items:center;gap:7px;cursor:pointer;font-size:12px;color:var(--muted);"
+            onclick="toggleLaborEnabled()">
+            <div class="tgl-sw" id="labor-tgl"><div class="tgl-kn"></div></div>
+            <span id="labor-tgl-lbl">Incluir en cotizaciones</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Vehículos -->
+      <div class="cfg-section">
+        <div class="cfg-title">🚗 Marcas / Tipos de Vehículo</div>
+        <p style="font-size:11px;color:var(--muted);margin-bottom:14px;">
+          Solo Jefe de Taller y Admin pueden eliminar marcas. Los vendedores solo pueden seleccionar.
+        </p>
+        <div id="cfg-veh-list"></div>
+        <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;">
+          <input class="meta-input" type="text"   id="cfg-veh-name"  placeholder="Nueva marca…"  style="flex:1;min-width:120px;">
+          <input class="blt-input"  type="number" id="cfg-veh-hrs"   placeholder="Hrs base" step="0.5"  min="0" title="Horas base">
+          <input class="blt-input"  type="number" id="cfg-veh-price" placeholder="Q/hr"    step="0.01" min="0" title="Precio por hora">
+          <button class="btn-gen" style="padding:8px 14px;font-size:12px;" onclick="addVehFromCfg()">+ Agregar</button>
+        </div>
+      </div>
+    </div>
+  </div><!-- /panel-config -->
+
+  <!-- ══════════════ TAB: USUARIOS ══════════════ -->
+  <div id="panel-users" class="tab-panel">
+    <div class="panel-content">
+      <div class="panel-title">👥 Gestión de Usuarios</div>
+      <div class="panel-sub">Solo Admin puede ver y asignar roles</div>
+      <div class="log-detail">
+        <div class="log-dh">
+          <div style="font-size:14px;font-weight:700;">Usuarios registrados</div>
+          <span class="badge badge-acc" id="usr-cnt-badge"></span>
+        </div>
+        <table class="usr-table">
+          <thead>
+            <tr><th>#</th><th>Nombre</th><th>Correo</th><th>Rol actual</th><th>Asignar rol</th><th>Estado</th></tr>
+          </thead>
+          <tbody id="usr-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- ════════════════════ MODALES ════════════════════ -->
+
+<!-- Modal: nueva/editar pieza -->
+<div class="modal-overlay" id="add-part-modal">
+  <div class="modal-box">
+    <div class="modal-title" id="part-modal-title">➕ Agregar pieza al catálogo</div>
+    <input type="hidden" id="part-modal-id">
+    <div class="modal-grid">
+      <div class="meta-field s2"><label class="meta-label">Nombre de la pieza</label>
+        <input class="meta-input" type="text" id="np-name" placeholder="Filtro de aceite…"></div>
+      <div class="meta-field"><label class="meta-label">SKU / Código</label>
+        <input class="meta-input" type="text" id="np-sku" placeholder="VH-FO-001"></div>
+      <div class="meta-field"><label class="meta-label">Precio (Q)</label>
+        <input class="meta-input" type="number" id="np-price" placeholder="150.00" min="0" step="0.01"></div>
+      <div class="meta-field"><label class="meta-label">Tipo de vehículo</label>
+        <select class="cat-select" id="np-tipo" onchange="updateCatOptions()">
+          <option value="vh">🚗 Vehículo / Camioneta</option>
+          <option value="moto">🏍 Motocicleta</option>
+        </select>
+      </div>
+      <div class="meta-field"><label class="meta-label">Categoría</label>
+        <select class="cat-select" id="np-cat">
+          <option>Motor</option><option>Frenos</option><option>Suspensión</option>
+          <option>Eléctrico</option><option>Transmisión</option><option>Refrigeración</option>
+          <option>Dirección</option><option>Lubricantes</option><option>Carrocería</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-primary" style="flex:1;padding:11px;" onclick="savePart()">💾 Guardar</button>
+      <button class="btn-sec" onclick="closeModal('add-part-modal')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: ficha del cliente -->
+<div class="modal-overlay" id="client-modal">
+  <div class="modal-box xl">
+    <div class="modal-title">👤 Ficha del Cliente</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+      <div class="cp-field"><label>Código de cliente (ID)</label><input type="text" id="cm-id" readonly></div>
+      <div class="cp-field"><label>NIT</label><input type="text" id="cm-nit" placeholder="1234567-8"></div>
+      <div class="cp-field"><label>Nombre(s)</label><input type="text" id="cm-nombres"   placeholder="Juan Carlos"></div>
+      <div class="cp-field"><label>Apellido(s)</label><input type="text" id="cm-apellidos" placeholder="Pérez López"></div>
+      <div class="cp-field"><label>Teléfono</label><input type="text" id="cm-telefono"  placeholder="(502) 5555-1234"></div>
+      <div class="cp-field"><label>Correo</label><input type="text" id="cm-correo"    placeholder="cliente@correo.com"></div>
+      <div class="cp-field" style="grid-column:1/-1"><label>Dirección</label>
+        <input type="text" id="cm-direccion" placeholder="Zona 1, Guatemala"></div>
+      <div class="cp-field" style="grid-column:1/-1">
+        <label>Chasis (separados por coma)</label>
+        <input type="text" id="cm-chasis" placeholder="ABC123, XYZ789, …" style="font-family:'DM Mono',monospace;">
+        <div style="font-size:10px;color:var(--muted);margin-top:4px;">Un cliente puede tener múltiples chasis. Escríbelos separados por coma.</div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-primary" style="flex:1;padding:11px;" onclick="saveClientProfile()">💾 Guardar ficha</button>
+      <button class="btn-sec" onclick="closeModal('client-modal')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: factura preview -->
+<div class="modal-overlay" id="factura-modal">
+  <div class="modal-box xl">
+    <div class="modal-title">🧾 Generar Factura</div>
+    <div class="factura-preview" id="factura-preview-html"></div>
+    <div class="modal-actions">
+      <button class="btn-primary"
+        style="flex:1;padding:11px;background:var(--success);color:#0d1a0d;"
+        onclick="downloadFacturaPDF()">📥 Descargar PDF Factura</button>
+      <button class="btn-sec" onclick="closeModal('factura-modal')">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- PDF Popup Preview -->
+<div class="pdf-popup-overlay" id="pdf-popup-overlay">
+  <div class="pdf-popup-box">
+    <div class="pdf-popup-header">
+      <div class="pdf-popup-title" id="pdf-popup-title">📄 Proforma generada</div>
+      <button class="pdf-popup-close" onclick="closePdfPopup()">✕</button>
+    </div>
+    <div class="pdf-popup-body" id="pdf-popup-body"></div>
+    <div class="pdf-popup-actions">
+      <button class="btn-gen" id="pdf-popup-download-btn">⬇ Descargar PDF</button>
+      <button class="btn-gen" id="pdf-popup-email-btn"
+        style="background:var(--success);color:#0d1a0d;">✉ Enviar por correo</button>
+      <button class="btn-sec" onclick="closePdfPopup()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: historial de PDFs -->
+<div class="modal-overlay" id="pdf-hist-modal">
+  <div class="modal-box" style="width:580px;max-height:80vh;overflow-y:auto;">
+    <div class="modal-title">📁 Historial de PDFs generados</div>
+    <div id="pdf-hist-body"></div>
+    <div class="modal-actions" style="margin-top:14px;">
+      <button class="btn-sec" style="flex:1;" onclick="closeModal('pdf-hist-modal')">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: enviar correo -->
+<div class="modal-overlay" id="email-modal">
+  <div class="modal-box">
+    <div class="modal-title">✉ Enviar PDF por correo</div>
+    <div style="margin-bottom:14px;font-size:12px;color:var(--muted);">
+      Se enviará al correo del cliente. Asegúrate de tenerlo registrado en su ficha.
+    </div>
+    <div class="cp-field" style="margin-bottom:12px;">
+      <label class="meta-label">Correo destinatario</label>
+      <input class="meta-input" type="email" id="email-to" placeholder="cliente@correo.com">
+    </div>
+    <div class="cp-field" style="margin-bottom:12px;">
+      <label class="meta-label">Asunto</label>
+      <input class="meta-input" type="text" id="email-subject">
+    </div>
+    <div class="cp-field" style="margin-bottom:14px;">
+      <label class="meta-label">Mensaje</label>
+      <textarea class="meta-input" id="email-body" rows="3"></textarea>
+    </div>
+    <div style="background:rgba(240,192,64,.08);border:1px solid rgba(240,192,64,.2);
+      border-radius:8px;padding:11px;margin-bottom:14px;font-size:11px;color:var(--muted);">
+      ⚠ <b style="color:var(--accent);">Requiere EmailJS configurado</b> en ⚙ Configuración → Integración de correo.
+    </div>
+    <div class="modal-actions">
+      <button class="btn-primary" style="flex:1;padding:11px;" onclick="sendEmail()">✉ Enviar</button>
+      <button class="btn-sec" onclick="closeModal('email-modal')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: ver detalle de proforma -->
+<div class="modal-overlay" id="pro-detail-modal">
+  <div class="modal-box xl">
+    <div class="modal-title">👁 Detalle de Proforma</div>
+    <div id="pro-detail-body"></div>
+    <div class="modal-actions" style="margin-top:16px;">
+      <button class="btn-sec" style="flex:1;" onclick="closeModal('pro-detail-modal')">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: editar proforma -->
+<div class="modal-overlay" id="pro-edit-modal">
+  <div class="modal-box" style="width:820px;max-height:90vh;overflow-y:auto;">
+    <div class="modal-title" id="pro-edit-title">✏ Editar Proforma</div>
+    <div class="edit-split">
+      <!-- Col izq: ítems actuales -->
+      <div class="edit-col">
+        <div class="edit-col-title">📋 Ítems en la proforma</div>
+        <table style="width:100%;border-collapse:collapse;">
+          <thead><tr>
+            <th style="padding:7px 10px;font-size:10px;text-transform:uppercase;color:var(--muted);font-family:'DM Mono',monospace;text-align:left;border-bottom:1px solid var(--border);">Pieza</th>
+            <th style="padding:7px 10px;font-size:10px;text-transform:uppercase;color:var(--muted);font-family:'DM Mono',monospace;text-align:left;border-bottom:1px solid var(--border);">SKU</th>
+            <th style="padding:7px 10px;font-size:10px;text-transform:uppercase;color:var(--muted);font-family:'DM Mono',monospace;text-align:center;border-bottom:1px solid var(--border);">Cant.</th>
+            <th style="padding:7px 10px;font-size:10px;text-transform:uppercase;color:var(--muted);font-family:'DM Mono',monospace;text-align:right;border-bottom:1px solid var(--border);">P.Unit</th>
+            <th style="padding:7px 10px;font-size:10px;text-transform:uppercase;color:var(--muted);font-family:'DM Mono',monospace;text-align:right;border-bottom:1px solid var(--border);">Sub</th>
+            <th style="border-bottom:1px solid var(--border);"></th>
+          </tr></thead>
+          <tbody id="edit-items-tbody"></tbody>
+        </table>
+        <!-- Descuentos -->
+        <div style="margin-top:16px;padding:14px;background:var(--surface2);border-radius:9px;">
+          <div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-family:'DM Mono',monospace;margin-bottom:10px;">Descuentos</div>
+          <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:7px;">
+              <span class="dot dot-parts"></span>
+              <span style="font-size:12px;color:var(--muted);">Repuestos:</span>
+              <input class="disc-input" type="number" id="edit-disc-parts" value="0" min="0" max="100" oninput="renderEditTotals()">
+              <span style="font-size:12px;color:var(--muted);">%</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:7px;">
+              <span class="dot dot-labor"></span>
+              <span style="font-size:12px;color:var(--muted);">M.O.:</span>
+              <input class="disc-input" type="number" id="edit-disc-labor" value="0" min="0" max="100" oninput="renderEditTotals()">
+              <span style="font-size:12px;color:var(--muted);">%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Col der: agregar piezas del catálogo -->
+      <div class="edit-col">
+        <div class="edit-col-title">➕ Agregar pieza del catálogo</div>
+        <input class="edit-catalog-search" type="text" placeholder="Buscar pieza…"
+          oninput="renderEditCatalog(this.value)" id="edit-catalog-search">
+        <div id="edit-catalog-list"></div>
+      </div>
+    </div>
+    <!-- Total y guardar -->
+    <div class="edit-totals-bar">
+      <div class="edit-tot-grand" id="edit-tot-grand">TOTAL: Q 0.00</div>
+      <div style="display:flex;gap:10px;">
+        <button class="btn-gen" onclick="saveProformaEdit()">💾 Guardar cambios</button>
+        <button class="btn-sec" onclick="closeModal('pro-edit-modal')">Cancelar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: detalle / gestión de picking -->
+<div class="modal-overlay" id="picking-detail-modal">
+  <div class="modal-box" style="width:760px;max-height:90vh;overflow-y:auto;">
+    <div class="modal-title" id="picking-detail-title">📋 Lista de Selección</div>
+    <div id="picking-detail-body"></div>
+    <div class="modal-actions" style="margin-top:16px;">
+      <button class="btn-primary" style="flex:1;padding:11px;" onclick="savePickingDetail()">💾 Guardar cambios</button>
+      <button class="btn-gen" style="padding:11px 18px;background:var(--surface2);color:var(--text);" onclick="printPickingList(Number(document.getElementById('picking-detail-modal').dataset.plid))">🖨 Imprimir lista</button>
+      <button class="btn-sec" onclick="closeModal('picking-detail-modal')">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: selección tipo de proforma -->
+<div class="modal-overlay" id="tipo-selector-modal">
+  <div class="modal-box" style="width:560px;text-align:center;">
+    <div class="modal-title" style="text-align:center;font-size:20px;margin-bottom:6px;">¿Para qué tipo de vehículo?</div>
+    <div style="color:var(--muted);font-size:13px;margin-bottom:24px;">Selecciona el tipo para cargar el catálogo de piezas correspondiente</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:8px;">
+
+      <!-- VEHÍCULO -->
+      <button onclick="elegirTipo('vh')" class="tipo-btn" id="tipo-btn-vh">
+        <!-- Grid de logos de marcas de autos -->
+        <div class="tipo-logos-grid">
+          <!-- Toyota -->
+          <svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg" class="marca-svg">
+            <ellipse cx="50" cy="20" rx="48" ry="18" fill="none" stroke="#e8eaf0" stroke-width="3"/>
+            <ellipse cx="50" cy="20" rx="30" ry="18" fill="none" stroke="#e8eaf0" stroke-width="3"/>
+            <ellipse cx="50" cy="20" rx="48" ry="8" fill="none" stroke="#e8eaf0" stroke-width="3"/>
+          </svg>
+          <!-- Ford -->
+          <svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg" class="marca-svg">
+            <ellipse cx="50" cy="20" rx="47" ry="17" fill="none" stroke="#e8eaf0" stroke-width="2.5"/>
+            <text x="50" y="26" text-anchor="middle" font-family="serif" font-style="italic" font-size="18" fill="#e8eaf0" font-weight="bold">Ford</text>
+          </svg>
+          <!-- Chevrolet -->
+          <svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg" class="marca-svg">
+            <path d="M10 14 H38 V20 H10 Z" fill="none" stroke="#e8eaf0" stroke-width="2.5"/>
+            <path d="M38 14 H62 V8 H38 Z" fill="none" stroke="#e8eaf0" stroke-width="2.5"/>
+            <path d="M62 14 H90 V20 H62 Z" fill="none" stroke="#e8eaf0" stroke-width="2.5"/>
+            <path d="M10 20 H38 V26 H10 Z" fill="none" stroke="#e8eaf0" stroke-width="2.5"/>
+            <path d="M62 20 H90 V26 H62 Z" fill="none" stroke="#e8eaf0" stroke-width="2.5"/>
+          </svg>
+          <!-- Hyundai -->
+          <svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg" class="marca-svg">
+            <ellipse cx="50" cy="20" rx="47" ry="17" fill="none" stroke="#e8eaf0" stroke-width="2.5"/>
+            <text x="50" y="26" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#e8eaf0" font-weight="bold" font-style="italic">H</text>
+          </svg>
+          <!-- Nissan -->
+          <svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg" class="marca-svg">
+            <rect x="3" y="14" width="94" height="12" rx="6" fill="none" stroke="#e8eaf0" stroke-width="2.5"/>
+            <text x="50" y="25" text-anchor="middle" font-family="sans-serif" font-size="9" fill="#e8eaf0" font-weight="bold" letter-spacing="2">NISSAN</text>
+          </svg>
+          <!-- Mitsubishi -->
+          <svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg" class="marca-svg">
+            <polygon points="50,4 62,22 50,22" fill="none" stroke="#e8eaf0" stroke-width="2" stroke-linejoin="round"/>
+            <polygon points="50,22 62,22 56,34" fill="none" stroke="#e8eaf0" stroke-width="2" stroke-linejoin="round"/>
+            <polygon points="50,22 38,22 44,34" fill="none" stroke="#e8eaf0" stroke-width="2" stroke-linejoin="round"/>
+            <polygon points="38,22 50,4 50,22" fill="none" stroke="#e8eaf0" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="tipo-label">Vehículo</div>
+        <div class="tipo-sub">Autos · Camionetas · Camiones · Pick-ups</div>
+      </button>
+
+      <!-- MOTOCICLETA -->
+      <button onclick="elegirTipo('moto')" class="tipo-btn" id="tipo-btn-moto">
+        <div class="tipo-logos-grid">
+          <!-- Honda -->
+          <svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg" class="marca-svg">
+            <rect x="3" y="8" width="94" height="24" rx="4" fill="none" stroke="#e8eaf0" stroke-width="2.5"/>
+            <text x="50" y="26" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#e8eaf0" font-weight="bold">HONDA</text>
+          </svg>
+          <!-- Yamaha -->
+          <svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg" class="marca-svg">
+            <circle cx="50" cy="20" r="18" fill="none" stroke="#e8eaf0" stroke-width="2.5"/>
+            <path d="M50 4 L50 36 M35 12 L65 28 M35 28 L65 12" stroke="#e8eaf0" stroke-width="2.5"/>
+          </svg>
+          <!-- Suzuki -->
+          <svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg" class="marca-svg">
+            <path d="M20 10 L80 10 L80 18 L30 18 L30 22 L80 22 L80 30 L20 30 L20 22 L70 22 L70 18 L20 18 Z" fill="none" stroke="#e8eaf0" stroke-width="2"/>
+          </svg>
+          <!-- Kawasaki -->
+          <svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg" class="marca-svg">
+            <text x="50" y="26" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#e8eaf0" font-weight="bold" letter-spacing="1">KAWASAKI</text>
+            <line x1="10" y1="30" x2="90" y2="30" stroke="#e8eaf0" stroke-width="2"/>
+          </svg>
+          <!-- KTM -->
+          <svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg" class="marca-svg">
+            <rect x="10" y="8" width="80" height="24" rx="3" fill="none" stroke="#e8eaf0" stroke-width="2.5"/>
+            <text x="50" y="26" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#e8eaf0" font-weight="900" letter-spacing="3">KTM</text>
+          </svg>
+          <!-- Bajaj -->
+          <svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg" class="marca-svg">
+            <text x="50" y="26" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#e8eaf0" font-weight="bold" letter-spacing="1">BAJAJ</text>
+            <path d="M15 30 Q50 34 85 30" fill="none" stroke="#e8eaf0" stroke-width="2"/>
+          </svg>
+        </div>
+        <div class="tipo-label">Motocicleta</div>
+        <div class="tipo-sub">Motos · Scooters · Cuadras</div>
+      </button>
+
+    </div>
+    <button class="btn-sec" style="margin-top:14px;width:100%;" onclick="closeModal('tipo-selector-modal')">Cancelar</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- ════════════════════ SCRIPTS (en orden de dependencia) ════════════════════ -->
+<script src="js/data.js"></script>
+<script src="js/multitaller.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/vehicles.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/quote.js"></script>
+<script src="js/clients.js"></script>
+<script src="js/config.js"></script>
+<script src="js/pdf.js"></script>
+<script src="js/email.js"></script>
+<script src="js/dashboard.js"></script>
+<script src="js/proformas.js"></script>
+<script src="js/tipo-selector.js"></script>
+
+<!-- Arranque -->
+<script>
+  function updateCatOptions() {
+    const tipo = document.getElementById('np-tipo')?.value || 'vh';
+    const cats = tipo === 'moto'
+      ? ['Motor','Transmisión','Frenos','Suspensión','Eléctrico','Carrocería']
+      : ['Motor','Frenos','Suspensión','Eléctrico','Transmisión','Refrigeración','Dirección','Lubricantes'];
+    const sel = document.getElementById('np-cat');
+    if (!sel) return;
+    sel.innerHTML = cats.map(c => `<option>${c}</option>`).join('');
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    try {
+      const tabNueva = document.getElementById('tab-nueva');
+      if (tabNueva) {
+        tabNueva.addEventListener('click', () => {
+          if (typeof tipoProforma !== 'undefined' && !tipoProforma) {
+            setTimeout(() => showTipoSelector(), 150);
+          }
+        });
+      }
+
+      const s = (typeof loadSession === 'function') ? loadSession() : null;
+
+      if (s) {
+        let user = null;
+
+        if (typeof ADMIN_EMAIL !== 'undefined' && s.email === ADMIN_EMAIL) {
+          user = {
+            email: s.email,
+            name: s.name || 'Admin',
+            role: 'admin',
+            workshopId: s.workshopId || 'taller_demo'
+          };
+        } else if (typeof users !== 'undefined') {
+          user = users.find(u =>
+            (u.email || '').toLowerCase() === (s.email || '').toLowerCase() &&
+            (!s.workshopId || !u.workshopId || u.workshopId === s.workshopId) &&
+            u.role
+          );
+        }
+
+        if (user) {
+          currentUser = user;
+
+          if (typeof setWorkshopContext === 'function' && user.workshopId) {
+            setWorkshopContext(user.workshopId);
+          }
+
+          applyRoleUI();
+          showScreen('app');
+          initApp();
+          return;
+        }
+
+        if (typeof clearSession === 'function') clearSession();
+      }
+
+      const login = document.getElementById('login-screen');
+      if (login) login.classList.add('active');
+
+    } catch (e) {
+      console.error('Error al iniciar app:', e);
+      const login = document.getElementById('login-screen');
+      if (login) login.classList.add('active');
+    }
+  });
+</script>
